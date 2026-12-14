@@ -12,17 +12,22 @@ function Professionals() {
   const [serviceFilter, setServiceFilter] = useState("all");
   const [availabilityFilter, setAvailabilityFilter] = useState("all");
   const [sortBy, setSortBy] = useState("rating-desc");
+  const [locations, setLocations] = useState([]);
 
   useEffect(() => {
     const fetchProfessionals = async () => {
       try {
-        const response = await apiClient.get("/features/");
+        const [response, locationsResponse] = await Promise.all([
+          apiClient.get("/features/"),
+          apiClient.get("/locations/"),
+        ]);
         setProfessionals(response.data.map((feature) => ({
           ...feature,
           profession: feature.category.replaceAll("_", " "),
           rating: feature.rating || 0,
           available: feature.is_available,
         })));
+        setLocations(locationsResponse.data);
       } catch (error) {
         console.error("Error fetching professionals:", error);
         setLoadError("Unable to load professionals right now.");
@@ -48,7 +53,7 @@ function Professionals() {
 
     const matchesService =
       serviceFilter === "all" ||
-      professional.profession.toLowerCase().includes(serviceFilter);
+      professional.category.toLowerCase() === serviceFilter;
 
     const matchesAvailability =
       availabilityFilter === "all" ||
@@ -95,6 +100,12 @@ function Professionals() {
     serviceFilter !== "all" ||
     availabilityFilter !== "all" ||
     sortBy !== "rating-desc";
+  const categories = [...new Map(
+    professionals.map((professional) => [
+      professional.category,
+      professional.profession,
+    ]),
+  )];
 
   if (loading) {
     return <main className="min-h-screen bg-gray-50 px-6 py-16 text-center">Loading professionals...</main>;
@@ -133,14 +144,9 @@ function Professionals() {
             className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 outline-none focus:border-blue-500"
           >
             <option value="all">All locations</option>
-            <option value="butwal">Butwal</option>
-            <option value="bhairahawa">Bhairahawa</option>
-             <option value="bhairahawa">Manigram</option>
-              <option value="bhairahawa">Drivertol</option>
-               <option value="bhairahawa">kalikanagar</option>
-                <option value="bhairahawa">Buddhachowk</option>
-                 <option value="bhairahawa">Nayamil</option>
-                  <option value="bhairahawa">Bhalwari</option>
+            {locations.map((location) => (
+              <option key={location} value={location.toLowerCase()}>{location}</option>
+            ))}
           </select>
 
           {/* Service */}
@@ -150,7 +156,9 @@ function Professionals() {
             className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 outline-none focus:border-blue-500"
           >
             <option value="all">All services</option>
-            <option value="electrician">Electrical</option>
+            {categories.map(([category, label]) => (
+              <option key={category} value={category}>{label}</option>
+            ))}
           </select>
 
           {/* Availability */}

@@ -15,6 +15,9 @@ import ProtectedRoute from "../protectedroute.jsx";
 import Emailbox from '../pages/email_form.jsx';
 import New_password from '../pages/new_password.jsx';
 import ChangePassword from "../pages/ChangePassword.jsx";
+import ProfessionalApplication from "../pages/ProfessionalApplication.jsx";
+import KnowledgeHome from "../pages/KnowledgeHome.jsx";
+import KnowledgeArticle from "../pages/KnowledgeArticle.jsx";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -33,13 +36,16 @@ function AppRoutes() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/services" element={<Services />} />
-        <Route path="/professionals" element={<ProtectedRoute><Professionals /></ProtectedRoute>} />
+        <Route path="/professionals" element={<Professionals />} />
+        <Route path="/become-professional" element={<ProtectedRoute><ProfessionalApplication /></ProtectedRoute>} />
         <Route path="/search" element={<ProtectedRoute><SearchResults /></ProtectedRoute>} />
-        <Route path="/professionals/:id"element={<ProtectedRoute><ProfessionalDetails /></ProtectedRoute>}
+        <Route path="/professionals/:id"element={<ProfessionalDetails />}
         
 />
 <Route path="/blogs" element={<Blogs />} />
 <Route path="/blogs/:id" element={<BlogDetails />} />
+<Route path="/knowledge" element={<KnowledgeHome />} />
+<Route path="/knowledge/:slug" element={<KnowledgeArticle />} />
 <Route path="/login" element={<Login />} />
 <Route path="/signup" element={<Signup />} />
 <Route path="/activate/:uid/:token" element={<ActivateAccount />} />

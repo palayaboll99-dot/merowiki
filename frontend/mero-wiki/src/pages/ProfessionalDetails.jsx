@@ -6,6 +6,7 @@ import {
   Heart,
   MapPin,
   MessageCircle,
+  MessageSquare,
   Navigation,
   Phone,
   Share2,
@@ -65,6 +66,8 @@ function ProfessionalDetails() {
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [messageError, setMessageError] = useState("");
+  const [startingConversation, setStartingConversation] = useState(false);
 
   useEffect(() => {
     const favorites = JSON.parse(
@@ -149,7 +152,9 @@ function ProfessionalDetails() {
   const about =
     professional.description ||
     `${professional.name} provides ${categoryLabel(professional.category).toLowerCase()} services in ${professional.location}.`;
-  const coverImage = photos[1] || photos[0];
+  const coverImage = professional.cover_photo
+    ? imageUrl(professional.cover_photo)
+    : photos[1] || photos[0];
   const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(professional.location)}`;
 
   const submitReview = async (event) => {
@@ -195,10 +200,33 @@ function ProfessionalDetails() {
     else await navigator.clipboard.writeText(window.location.href);
   };
 
+  const startConversation = async () => {
+    if (!localStorage.getItem("access_token")) {
+      navigate("/login");
+      return;
+    }
+
+    setStartingConversation(true);
+    setMessageError("");
+    try {
+      const { data } = await apiClient.post("/messages/conversations/", {
+        professional_id: professional.id,
+      });
+      window.dispatchEvent(new CustomEvent("merowiki:open-conversation", { detail: data }));
+    } catch (error) {
+      setMessageError(
+        error.response?.data?.errors?.detail
+          || "Unable to start a conversation with this professional.",
+      );
+    } finally {
+      setStartingConversation(false);
+    }
+  };
+
   return (
     <main className="min-h-screen bg-slate-100 pb-10 text-slate-900">
       <div className="mx-auto min-h-screen max-w-[480px] bg-white shadow-xl shadow-slate-300/40">
-        <section className="relative h-52 bg-slate-200">
+        <section className="relative aspect-[3/1] bg-slate-200">
           {coverImage ? (
             <img
               src={coverImage}
@@ -284,7 +312,7 @@ function ProfessionalDetails() {
           </div>
         </section>
 
-        <div className="grid grid-cols-2 gap-3 px-5 pb-5">
+        <div className="grid grid-cols-3 gap-3 px-5 pb-3">
           <a
             href={phone ? `tel:${phone.replace(/\s+/g, "")}` : undefined}
             className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-bold shadow-sm ${phone ? "border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-600" : "pointer-events-none border-slate-200 text-slate-300"}`}
@@ -301,7 +329,19 @@ function ProfessionalDetails() {
             <MessageCircle size={18} />
             WhatsApp
           </a>
+          <button
+            type="button"
+            onClick={startConversation}
+            disabled={startingConversation}
+            className="flex items-center justify-center gap-2 rounded-xl border border-blue-600 bg-blue-600 px-2 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
+          >
+            <MessageSquare size={18} />
+            {startingConversation ? "Opening..." : "Message"}
+          </button>
         </div>
+        {messageError && (
+          <p role="alert" className="px-5 pb-4 text-sm text-rose-600">{messageError}</p>
+        )}
 
         <nav className="sticky top-0 z-10 flex border-b border-slate-200 bg-white">
           {[

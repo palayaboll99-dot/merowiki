@@ -20,11 +20,15 @@ services:
       SESSION_COOKIE_HTTPONLY: "True"
       CSRF_COOKIE_HTTPONLY: "True"
       SECURE_PROXY_SSL_HEADER: HTTP_X_FORWARDED_PROTO,https
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
     command: >
       sh -c "cd mero_wiki &&
       python manage.py migrate --noinput &&
       python manage.py collectstatic --noinput &&
-      gunicorn mero_wiki.wsgi:application --bind 0.0.0.0:8000 --workers 2"
+      daphne --bind 0.0.0.0 --port 8000 mero_wiki.asgi:application"
     restart: unless-stopped
     ports:
       - "127.0.0.1:8000:8000"
@@ -61,6 +65,15 @@ services:
     volumes:
       - backend_static:/var/www/static:ro
       - ./backend/mero_wiki/media:/var/www/media:ro
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   backend_static:

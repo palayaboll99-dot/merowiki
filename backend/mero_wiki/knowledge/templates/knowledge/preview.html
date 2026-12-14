@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ article.title }} | Preview</title>
+    <style>
+      body { margin: 0; background: #f8fafc; color: #334155; font: 16px/1.75 system-ui, sans-serif; }
+      main { max-width: 1100px; margin: 2rem auto; padding: 2rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; }
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 2rem; margin-top: 2rem; }
+      .panel { border: 1px solid #e2e8f0; border-radius: .75rem; padding: 1rem; }
+      .panel-row { display: grid; grid-template-columns: 1fr 1.2fr; gap: .75rem; padding: .75rem 0; border-top: 1px solid #f1f5f9; }
+      img { max-width: 100%; height: auto; border-radius: .5rem; }
+      a { color: #2563eb; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: .5rem; border: 1px solid #e2e8f0; text-align: left; }
+      blockquote { border-left: 4px solid #2563eb; margin: 1rem 0; padding-left: 1rem; }
+      @media (max-width: 760px) { main { margin: 1rem; padding: 1.25rem; } .layout { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><strong>Preview — not published</strong></p>
+      {% if article.categories %}
+        <p>{{ article.categories.0.name }}</p>
+      {% endif %}
+      <h1>{{ article.title }}</h1>
+      {% if article.subtitle %}<p>{{ article.subtitle }}</p>{% endif %}
+      {% if article.featured_image %}
+        <figure>
+          <img src="{{ article.featured_image.url }}" alt="{{ article.featured_image.alt }}">
+          {% if article.image_caption %}<figcaption>{{ article.image_caption }}</figcaption>{% endif %}
+        </figure>
+      {% endif %}
+      <div class="layout">
+        <section>
+          {% for block in article.body %}
+            {% if block.type == "paragraph" %}
+              <div>{{ block.value|safe }}</div>
+            {% elif block.type == "heading" %}
+              {% if block.value.level == "h3" %}<h3>{{ block.value.text }}</h3>
+              {% elif block.value.level == "h4" %}<h4>{{ block.value.text }}</h4>
+              {% else %}<h2>{{ block.value.text }}</h2>{% endif %}
+            {% elif block.type == "list" %}
+              <ul>{% for item in block.value %}<li>{{ item }}</li>{% endfor %}</ul>
+            {% elif block.type == "image" %}
+              <figure>
+                <img src="{{ block.value.url }}" alt="{{ block.value.alt }}">
+                {% if block.value.caption %}<figcaption>{{ block.value.caption }}</figcaption>{% endif %}
+              </figure>
+            {% elif block.type == "quote" %}
+              <blockquote>{{ block.value.text|safe }}{% if block.value.attribution %}<p>{{ block.value.attribution }}</p>{% endif %}</blockquote>
+            {% elif block.type == "table" %}
+              <table>
+                {% if block.value.headers %}<thead><tr>{% for header in block.value.headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>{% endif %}
+                <tbody>{% for row in block.value.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+              </table>
+            {% elif block.type == "reference" %}
+              <p><strong>{{ block.value.label }}</strong>
+                {% if block.value.url %}: <a href="{{ block.value.url }}">{{ block.value.url }}</a>{% endif %}
+              </p>
+              {{ block.value.details|safe }}
+            {% elif block.type == "related_articles" %}
+              <h2>Related articles</h2>
+              <ul>{% for item in block.value %}<li>{{ item.title }}</li>{% endfor %}</ul>
+            {% endif %}
+          {% endfor %}
+        </section>
+        {% if article.information_panel %}
+          <aside class="panel">
+            <h2>At a glance</h2>
+            {% for field in article.information_panel %}
+              <div class="panel-row">
+                <strong>{{ field.label }}</strong>
+                <span>
+                  {% if field.image %}<img src="{{ field.image.url }}" alt="{{ field.image.alt }}">
+                  {% elif field.link %}<a href="{{ field.link }}">{{ field.value|default:field.link }}</a>
+                  {% else %}{{ field.value }}{% endif %}
+                </span>
+              </div>
+            {% endfor %}
+          </aside>
+        {% endif %}
+      </div>
+    </main>
+  </body>
+</html>

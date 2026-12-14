@@ -1,9 +1,10 @@
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from .serializers import UserSerializer, loginserializer,welcomeSerializer,ChangePasswordSerializer,linkserializer, resetpasswordserializer,FeaturesSerializer,ReviewSerializer,ReviewCreateSerializer
+from .serializers import UserSerializer, loginserializer,welcomeSerializer,ChangePasswordSerializer,linkserializer, resetpasswordserializer,FeaturesSerializer,ReviewSerializer,ReviewCreateSerializer,MessageCreateSerializer
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
 from .error import AccountErrorRenderer
@@ -11,13 +12,18 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.views import TokenRefreshView as SimpleJWTTokenRefreshView
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.parsers import FormParser, MultiPartParser
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
 from django.db.models import F, Q
 from django.db.models import Avg
 from rest_framework_simplejwt.tokens import  RefreshToken
 from django.utils.encoding import force_bytes, force_str
+from django.utils import timezone
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.contrib.auth.tokens import default_token_generator
-from .models import user,Features,Review
+from .models import user,Features,Review,Conversation,Message
+from .forms import ProfessionalForm
 from .utils import send_activation_email
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
@@ -276,6 +282,64 @@ class FeaturesView(APIView):
         )
 
 
+class ProfessionalApplicationView(APIView):
+    renderer_classes = [AccountErrorRenderer]
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def get(self, request):
+        feature = Features.objects.filter(email=request.user.email).first()
+        professional = None
+        if feature:
+            professional = {
+                "category": feature.category,
+                "name": feature.name,
+                "profile": request.build_absolute_uri(feature.profile.url) if feature.profile else "",
+                "cover_photo": request.build_absolute_uri(feature.cover_photo.url) if feature.cover_photo else "",
+                "work_photo_1": request.build_absolute_uri(feature.work_photo_1.url) if feature.work_photo_1 else "",
+                "work_photo_2": request.build_absolute_uri(feature.work_photo_2.url) if feature.work_photo_2 else "",
+                "work_photo_3": request.build_absolute_uri(feature.work_photo_3.url) if feature.work_photo_3 else "",
+                "work_photo_4": request.build_absolute_uri(feature.work_photo_4.url) if feature.work_photo_4 else "",
+                "work_photo_5": request.build_absolute_uri(feature.work_photo_5.url) if feature.work_photo_5 else "",
+                "phone": str(feature.phone),
+                "description": feature.description,
+                "location": feature.location,
+                "is_available": feature.is_available,
+            }
+
+        return Response({
+            "email": request.user.email,
+            "full_name": request.user.full_name,
+            "categories": [
+                {"value": value, "label": label}
+                for value, label in Features.CATEGORY_CHOICES
+            ],
+            "professional": professional,
+        })
+
+    def post(self, request):
+        existing_feature = Features.objects.filter(email=request.user.email).first()
+        form = ProfessionalForm(
+            request.data,
+            request.FILES,
+            instance=existing_feature,
+        )
+        if not form.is_valid():
+            return Response(form.errors.get_json_data(), status=status.HTTP_400_BAD_REQUEST)
+
+        feature = form.save(commit=False)
+        feature.email = request.user.email
+        try:
+            feature.full_clean()
+        except ValidationError as error:
+            return Response(error.message_dict, status=status.HTTP_400_BAD_REQUEST)
+        feature.save()
+        return Response(
+            {"msg": "Professional profile saved successfully.", "id": feature.id},
+            status=status.HTTP_200_OK if existing_feature else status.HTTP_201_CREATED,
+        )
+
+
 class LocationsView(APIView):
     permission_classes = [AllowAny]
 
@@ -327,3 +391,124 @@ class ReviewsView(APIView):
             'rating': feature.average_rating(),
             'review_count': feature.reviews.count(),
         }, status=status.HTTP_200_OK)
+
+
+def conversation_data(conversation, current_user):
+    is_professional = conversation.professional.email.casefold() == current_user.email.casefold()
+    last_message = conversation.messages.order_by("-sent_at").first()
+    unread_count = conversation.messages.filter(
+        read_at__isnull=True
+    ).exclude(sender=current_user).count()
+    return {
+        "id": conversation.id,
+        "professional_id": conversation.professional_id,
+        "professional_name": conversation.professional.name,
+        "client_name": conversation.client.full_name,
+        "other_name": conversation.client.full_name if is_professional else conversation.professional.name,
+        "is_professional": is_professional,
+        "unread_count": unread_count,
+        "last_message": {
+            "body": last_message.body,
+            "sent_at": last_message.sent_at.isoformat(),
+        } if last_message else None,
+    }
+
+
+def message_data(message):
+    return {
+        "id": message.id,
+        "body": message.body,
+        "sender_id": message.sender_id,
+        "sender_name": message.sender.full_name,
+        "sent_at": message.sent_at.isoformat(),
+        "read_at": message.read_at.isoformat() if message.read_at else None,
+    }
+
+
+def broadcast_message(conversation, message):
+    async_to_sync(get_channel_layer().group_send)(
+        f"conversation_{conversation.id}",
+        {
+            "type": "chat.message",
+            "message": {
+                **message_data(message),
+            },
+        },
+    )
+
+
+class ConversationListView(APIView):
+    renderer_classes = [AccountErrorRenderer]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        conversations = Conversation.objects.filter(
+            Q(client=request.user) | Q(professional__email__iexact=request.user.email)
+        ).select_related("professional", "client").distinct()
+        return Response([
+            conversation_data(conversation, request.user)
+            for conversation in conversations
+        ])
+
+    def post(self, request):
+        professional_id = request.data.get("professional_id")
+        if not professional_id:
+            return Response(
+                {"professional_id": ["This field is required."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        professional = get_object_or_404(Features, pk=professional_id)
+        if professional.email.lower() == request.user.email.lower():
+            return Response(
+                {"detail": "You cannot start a conversation with your own profile."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        conversation, created = Conversation.objects.get_or_create(
+            professional=professional,
+            client=request.user,
+        )
+        return Response(
+            conversation_data(conversation, request.user),
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class ConversationMessagesView(APIView):
+    renderer_classes = [AccountErrorRenderer]
+    permission_classes = [IsAuthenticated]
+
+    def get_conversation(self, request, conversation_id):
+        return get_object_or_404(
+            Conversation.objects.select_related("professional", "client"),
+            Q(pk=conversation_id)
+            & (Q(client=request.user) | Q(professional__email__iexact=request.user.email)),
+        )
+
+    def get(self, request, conversation_id):
+        conversation = self.get_conversation(request, conversation_id)
+        conversation.messages.filter(
+            read_at__isnull=True
+        ).exclude(sender=request.user).update(read_at=timezone.now())
+        messages = conversation.messages.select_related("sender").all()
+        return Response({
+            "conversation": conversation_data(conversation, request.user),
+            "messages": [message_data(message) for message in messages],
+        })
+
+    def post(self, request, conversation_id):
+        conversation = self.get_conversation(request, conversation_id)
+        serializer = MessageCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        message = Message.objects.create(
+            conversation=conversation,
+            sender=request.user,
+            body=serializer.validated_data["body"],
+        )
+        conversation.updated_at = timezone.now()
+        conversation.save(update_fields=["updated_at"])
+        broadcast_message(conversation, message)
+        return Response(
+            message_data(message),
+            status=status.HTTP_201_CREATED,
+        )
