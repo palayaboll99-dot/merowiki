@@ -51,7 +51,7 @@ function ProfessionalCard({
   const profileImageUrl = profile
     ? profile.startsWith("http")
       ? profile
-      : `${API_URL}${profile}`
+      : `${API_URL}${profile.startsWith("/") ? profile : `/${profile}`}`
     : "";
 
   const handleFavorite = (event) => {

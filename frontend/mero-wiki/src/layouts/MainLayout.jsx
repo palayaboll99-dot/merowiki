@@ -1,5 +1,6 @@
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
+import MessengerWidget from "../components/messaging/MessengerWidget";
 
 function MainLayout({ children }) {
   return (
@@ -11,6 +12,7 @@ function MainLayout({ children }) {
       </main>
 
       <Footer />
+      <MessengerWidget />
     </div>
   );
 }

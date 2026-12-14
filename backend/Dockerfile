@@ -18,4 +18,4 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["gunicorn", "--chdir", "mero_wiki", "mero_wiki.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2"]
+CMD ["daphne", "--bind", "0.0.0.0", "--port", "8000", "mero_wiki.asgi:application"]

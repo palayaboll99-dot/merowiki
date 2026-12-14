@@ -47,6 +47,57 @@ a {
 	background: #1769e0;
 }
 
+.knowledge-content {
+	color: #475569;
+	font-size: 1rem;
+	line-height: 1.8;
+	overflow-wrap: anywhere;
+}
+
+.knowledge-content h2,
+.knowledge-content h3,
+.knowledge-content h4 {
+	color: #111827;
+	line-height: 1.35;
+	margin-top: 1.5rem;
+}
+
+.knowledge-content h2 {
+	font-size: 1.5rem;
+}
+
+.knowledge-content h3 {
+	font-size: 1.25rem;
+}
+
+.knowledge-content h4 {
+	font-size: 1.125rem;
+}
+
+.knowledge-content p {
+	margin: 0.75rem 0;
+}
+
+.knowledge-content ul,
+.knowledge-content ol {
+	margin: 0.75rem 0;
+	padding-left: 1.5rem;
+}
+
+.knowledge-content ul {
+	list-style: disc;
+}
+
+.knowledge-content ol {
+	list-style: decimal;
+}
+
+.knowledge-content a {
+	color: #2563eb;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
 @keyframes menuDrawerIn {
 	from {
 		opacity: 0;

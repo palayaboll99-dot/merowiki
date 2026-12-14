@@ -159,7 +159,7 @@ class FeaturesSerializer(serializers.ModelSerializer):
     class Meta:
         model = Features
         fields = [
-            'id', 'category', 'name', 'profile',
+            'id', 'category', 'name', 'profile', 'cover_photo',
             'work_photo_1', 'work_photo_2', 'work_photo_3', 'work_photo_4', 'work_photo_5',
             'phone', 'description', 'location', 'is_available', 'rating', 'review_count',
         ]
@@ -182,3 +182,11 @@ class ReviewCreateSerializer(serializers.ModelSerializer):
         if not 1 <= value <= 5:
             raise serializers.ValidationError('Rating must be between 1 and 5.')
         return value
+
+
+class MessageCreateSerializer(serializers.Serializer):
+    body = serializers.CharField(
+        allow_blank=False,
+        max_length=2000,
+        trim_whitespace=True,
+    )

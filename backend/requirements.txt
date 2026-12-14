@@ -1,5 +1,8 @@
-django
+Django==5.1.15
 djangorestframework
+channels[daphne]>=4.2,<4.3
+channels-redis
+wagtail==6.4.2
 dotenv
 django-cors-headers
 djangorestframework-simplejwt

@@ -1,8 +1,7 @@
 from django.db import models
-from django.contrib.auth.models import BaseUserManager, AbstractBaseUser
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from phonenumber_field.modelfields import PhoneNumberField 
 from django.core.validators import validate_email
-from django.core.exceptions import ValidationError
 from django.db.models import Avg
 
 class UserManager(BaseUserManager):
@@ -35,7 +34,7 @@ class UserManager(BaseUserManager):
         return user
 
 
-class user(AbstractBaseUser):
+class user(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(
         verbose_name="email address",
         max_length=255,
@@ -51,7 +50,6 @@ class user(AbstractBaseUser):
 
     tc=models.BooleanField()
     is_active = models.BooleanField(default=False)
-    is_superuser = models.BooleanField(default=False)
     is_staff = models.BooleanField(default=False)
     is_admin = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -196,6 +194,7 @@ class Features(models.Model):
     category = models.CharField(max_length=50, choices=CATEGORY_CHOICES)
     name = models.CharField(max_length=100 )
     profile = models.ImageField(upload_to='photos/')  
+    cover_photo = models.ImageField(upload_to='photos/', blank=True, null=True)
     work_photo_1 = models.ImageField(upload_to='photos/', blank=True, null=True)
     work_photo_2 = models.ImageField(upload_to='photos/', blank=True, null=True)
     work_photo_3 = models.ImageField(upload_to='photos/', blank=True, null=True)
@@ -224,10 +223,55 @@ class Features(models.Model):
     def __str__(self):
         return f"{self.name} ({self.get_category_display()})"
 
-    def clean(self):
-        super().clean()
-        if self.email and not self.email.endswith(".com"):
-            raise ValidationError({"email": "Email must end with .com"})
+
+class Conversation(models.Model):
+    professional = models.ForeignKey(
+        Features,
+        on_delete=models.CASCADE,
+        related_name="conversations",
+    )
+    client = models.ForeignKey(
+        "User",
+        on_delete=models.CASCADE,
+        related_name="professional_conversations",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["professional", "client"],
+                name="unique_professional_client_conversation",
+            )
+        ]
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return f"{self.client} - {self.professional}"
+
+
+class Message(models.Model):
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.CASCADE,
+        related_name="messages",
+    )
+    sender = models.ForeignKey(
+        "User",
+        on_delete=models.CASCADE,
+        related_name="sent_professional_messages",
+    )
+    body = models.TextField(max_length=2000)
+    sent_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["sent_at"]
+
+    def __str__(self):
+        return f"Message from {self.sender} at {self.sent_at}"
+
 
 class Review(models.Model):
     user = models.ForeignKey(

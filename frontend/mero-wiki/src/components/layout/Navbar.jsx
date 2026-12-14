@@ -8,6 +8,7 @@ function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const [hasProfessionalProfile, setHasProfessionalProfile] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -16,6 +17,7 @@ function Navbar() {
 
     if (!accessToken || accessToken === "null" || accessToken === "undefined") {
       setUser(null);
+      setHasProfessionalProfile(false);
       return;
     }
 
@@ -23,10 +25,18 @@ function Navbar() {
       try {
         const response = await apiClient.get("/welcome/");
         setUser(response.data);
+        try {
+          const professionalResponse = await apiClient.get("/professional-application/");
+          setHasProfessionalProfile(Boolean(professionalResponse.data.professional));
+        } catch (error) {
+          console.error("Unable to load professional profile status:", error);
+          setHasProfessionalProfile(false);
+        }
       } catch {
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");
         setUser(null);
+        setHasProfessionalProfile(false);
       }
     };
 
@@ -123,12 +133,26 @@ function Navbar() {
               Blogs
             </Link>
 
+            <Link
+              to="/knowledge"
+              className="text-sm font-medium text-gray-700 hover:text-blue-600"
+            >
+              Profile
+            </Link>
+
           </nav>
         </div>
 
         {/* Authentication actions */}
         <div className="hidden items-center gap-2 md:flex">
           {user ? (
+            <>
+            <Link
+              to="/become-professional"
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              {hasProfessionalProfile ? "Edit professional profile" : "Be a professional"}
+            </Link>
             <div className="relative">
               <button
                 type="button"
@@ -162,6 +186,7 @@ function Navbar() {
                 </div>
               )}
             </div>
+            </>
           ) : (
             <>
               <Link to="/login">
@@ -236,6 +261,14 @@ function Navbar() {
               Blogs
             </Link>
 
+            <Link
+              to="/knowledge"
+              onClick={closeMenu}
+              className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${location.pathname.startsWith("/knowledge") ? "bg-blue-50 text-blue-700" : "text-gray-700 hover:bg-gray-50 hover:text-blue-600"}`}
+            >
+              Profile
+            </Link>
+
             <div className="mt-3 flex items-center gap-2 border-t border-gray-100 px-3 pt-4 text-sm text-gray-500">
               <MapPin size={16} />
               <span>Butwal, Nepal</span>
@@ -247,6 +280,13 @@ function Navbar() {
                   <UserCircle size={22} className="text-blue-600" />
                   <span>{user.full_name}</span>
                 </div>
+                <Link
+                  to="/become-professional"
+                  onClick={closeMenu}
+                  className="mt-3 inline-flex rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white"
+                >
+                  {hasProfessionalProfile ? "Edit professional profile" : "Be a professional"}
+                </Link>
                 <Link
                   to="/change-password"
                   onClick={closeMenu}
