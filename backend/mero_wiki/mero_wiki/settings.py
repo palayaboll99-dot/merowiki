@@ -145,6 +145,7 @@ WSGI_APPLICATION = 'mero_wiki.wsgi.application'
 ASGI_APPLICATION = 'mero_wiki.asgi.application'
 
 REDIS_URL = os.getenv("REDIS_URL")
+
 if REDIS_URL:
     CHANNEL_LAYERS = {
         "default": {
@@ -152,13 +153,12 @@ if REDIS_URL:
             "CONFIG": {"hosts": [REDIS_URL]},
         }
     }
-elif DJANGO_ENV == "production":
-    raise ImproperlyConfigured("REDIS_URL must be set for production messaging")
 else:
     CHANNEL_LAYERS = {
-        "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+        "default": {
+            "BACKEND": "channels.layers.InMemoryChannelLayer"
+        }
     }
-
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases

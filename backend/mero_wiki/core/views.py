@@ -29,6 +29,8 @@ from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from django.conf import settings
 import secrets
+from django.db import transaction
+from django.db import DatabaseError
 
 
 def get_tokens_for_user(user):
@@ -426,16 +428,24 @@ def message_data(message):
 
 
 def broadcast_message(conversation, message):
-    async_to_sync(get_channel_layer().group_send)(
-        f"conversation_{conversation.id}",
-        {
-            "type": "chat.message",
-            "message": {
-                **message_data(message),
-            },
-        },
-    )
+    try:
+        channel_layer = get_channel_layer()
 
+        if channel_layer is None:
+            return
+
+        async_to_sync(channel_layer.group_send)(
+            f"conversation_{conversation.id}",
+            {
+                "type": "chat.message",
+                "message": message_data(message),
+            },
+        )
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception(
+            "Message saved, but live notification failed."
+        )
 
 class ConversationListView(APIView):
     renderer_classes = [AccountErrorRenderer]
@@ -498,17 +508,28 @@ class ConversationMessagesView(APIView):
 
     def post(self, request, conversation_id):
         conversation = self.get_conversation(request, conversation_id)
+
         serializer = MessageCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        message = Message.objects.create(
-            conversation=conversation,
-            sender=request.user,
-            body=serializer.validated_data["body"],
-        )
-        conversation.updated_at = timezone.now()
-        conversation.save(update_fields=["updated_at"])
-        broadcast_message(conversation, message)
+
+        with transaction.atomic():
+            message = Message.objects.create(
+                conversation=conversation,
+                sender=request.user,
+                body=serializer.validated_data["body"],
+            )
+
+            Conversation.objects.filter(pk=conversation.pk).update(
+                updated_at=timezone.now()
+            )
+
+            message_data_response = message_data(message)
+
+            transaction.on_commit(
+                lambda: broadcast_message(conversation, message)
+            )
+
         return Response(
-            message_data(message),
+            message_data_response,
             status=status.HTTP_201_CREATED,
         )
