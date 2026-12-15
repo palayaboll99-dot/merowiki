@@ -4,7 +4,7 @@ from django.db.models import Q, TextField
 from django.http import Http404
 from django.utils.html import escape
 from django.db.models.functions import Cast
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.pagination import PageNumberPagination
@@ -218,8 +218,7 @@ def serialize_article(page, request, *, include_body=True):
 
 
 class KnowledgeListView(APIView):
-    authentication_classes = []
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         queryset = (
@@ -257,8 +256,7 @@ class KnowledgeListView(APIView):
 
 
 class KnowledgeDetailView(APIView):
-    authentication_classes = []
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request, slug):
         page = (
@@ -275,8 +273,7 @@ class KnowledgeDetailView(APIView):
 
 
 class KnowledgeCategoryListView(APIView):
-    authentication_classes = []
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         categories = (
@@ -290,8 +287,7 @@ class KnowledgeCategoryListView(APIView):
 
 
 class KnowledgeTagListView(APIView):
-    authentication_classes = []
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         tags = (

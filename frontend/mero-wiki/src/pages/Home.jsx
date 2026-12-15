@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
-import axios from "axios";
 import PopularServices from "../components/services/PopularServices";
 import ProfessionalCard from "../components/professionals/ProfessionalCard";
 import SearchBar from "../components/search/SearchBar";
 import { professionals } from "../data/professionals";
 import { useEffect, useState } from "react";
+import apiClient from "../api/client";
 import {
   ChevronLeft,
   ChevronRight,
@@ -16,8 +16,6 @@ import {
   Star,
   MapPin,
 } from "lucide-react";
-import { API_URL } from "../config/api";
-
 const SLIDES = [
   {
     brand: "The only car care",
@@ -153,8 +151,11 @@ function Home() {
   const [popularProfessionals, setPopularProfessionals] = useState([]);
 
   useEffect(() => {
-    axios
-      .get(`${API_URL}/user/features/`)
+    const token = localStorage.getItem("access_token");
+    if (!token || token === "null" || token === "undefined") return;
+
+    apiClient
+      .get("/features/")
       .then(({ data }) => {
         const professionals = data
           .map((feature) => ({

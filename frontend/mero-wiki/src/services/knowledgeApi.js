@@ -1,16 +1,10 @@
 import { API_URL } from "../config/api";
-
-const KNOWLEDGE_API = `${API_URL}/knowledge`;
+import apiClient from "../api/client";
 
 async function request(path, { signal } = {}) {
-  const response = await fetch(`${KNOWLEDGE_API}${path}`, {
-    headers: { Accept: "application/json" },
-    signal,
-  });
-  if (!response.ok) {
-    throw new Error(`Knowledge API request failed (${response.status})`);
-  }
-  return response.json();
+  const apiOrigin = API_URL || window.location.origin;
+  const response = await apiClient.get(`${apiOrigin}/knowledge${path}`, { signal });
+  return response.data;
 }
 
 export function getKnowledgeArticles(params = {}, options = {}) {

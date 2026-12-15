@@ -26,7 +26,7 @@ function KnowledgeHome() {
     getKnowledgeCategories({ signal: controller.signal })
       .then(setCategories)
       .catch((requestError) => {
-        if (requestError.name !== "AbortError") {
+        if (requestError.name !== "AbortError" && requestError.code !== "ERR_CANCELED") {
           console.error("Unable to load knowledge categories:", requestError);
         }
       });
@@ -49,7 +49,7 @@ function KnowledgeHome() {
         });
       })
       .catch((requestError) => {
-        if (requestError.name !== "AbortError") {
+        if (requestError.name !== "AbortError" && requestError.code !== "ERR_CANCELED") {
           setError("Articles could not be loaded. Please try again.");
           console.error("Unable to load knowledge articles:", requestError);
         }

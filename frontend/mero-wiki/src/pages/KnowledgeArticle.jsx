@@ -20,9 +20,9 @@ function KnowledgeArticle() {
     getKnowledgeArticle(slug, { signal: controller.signal })
       .then(setArticle)
       .catch((requestError) => {
-        if (requestError.name !== "AbortError") {
+        if (requestError.name !== "AbortError" && requestError.code !== "ERR_CANCELED") {
           setError(
-            requestError.message.includes("(404)")
+            requestError.response?.status === 404
               ? "This article could not be found."
               : "The article could not be loaded. Please try again.",
           );

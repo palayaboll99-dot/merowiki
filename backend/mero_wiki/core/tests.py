@@ -75,7 +75,7 @@ class FeatureAndReviewTests(TestCase):
 		self.assertFalse(ReviewCreateSerializer(data={"rating": 6}).is_valid())
 
 
-class PublicFeatureApiTests(TestCase):
+class AuthenticatedFeatureApiTests(TestCase):
 	def setUp(self):
 		Features.objects.create(
 			category="plumber",
@@ -96,6 +96,25 @@ class PublicFeatureApiTests(TestCase):
 			location="Pokhara",
 		)
 		self.client = APIClient()
+		self.owner = user.objects.create_user(
+			email="professional-reader@example.com",
+			full_name="Professional Reader",
+			tc=True,
+			password="StrongPass1",
+		)
+		self.client.force_authenticate(user=self.owner)
+
+	def test_professional_profile_data_requires_authentication(self):
+		client = APIClient()
+		feature = Features.objects.first()
+
+		response = client.get("/user/features/")
+		reviews_response = client.get(
+			f"/user/features/{feature.id}/reviews/",
+		)
+
+		self.assertEqual(response.status_code, 401)
+		self.assertEqual(reviews_response.status_code, 401)
 
 	def test_feature_search_filters_by_location(self):
 		response = self.client.get("/user/features/", {"location": "Kathmandu"})

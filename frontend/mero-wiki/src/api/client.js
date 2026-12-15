@@ -13,6 +13,7 @@ let refreshPromise = null;
 function clearTokens() {
   localStorage.removeItem("access_token");
   localStorage.removeItem("refresh_token");
+  window.dispatchEvent(new Event("auth-change"));
 }
 
 apiClient.interceptors.request.use((config) => {

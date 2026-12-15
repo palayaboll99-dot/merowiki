@@ -36,10 +36,10 @@ function AppRoutes() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/services" element={<Services />} />
-        <Route path="/professionals" element={<Professionals />} />
+        <Route path="/professionals" element={<ProtectedRoute><Professionals /></ProtectedRoute>} />
         <Route path="/become-professional" element={<ProtectedRoute><ProfessionalApplication /></ProtectedRoute>} />
         <Route path="/search" element={<ProtectedRoute><SearchResults /></ProtectedRoute>} />
-        <Route path="/professionals/:id"element={<ProfessionalDetails />}
+        <Route path="/professionals/:id" element={<ProtectedRoute><ProfessionalDetails /></ProtectedRoute>}
         
 />
 <Route path="/blogs" element={<Blogs />} />
