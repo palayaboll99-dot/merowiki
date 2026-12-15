@@ -25,6 +25,8 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("cms/", include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),
+    path("user/", include("core.urls")),
+    path("knowledge/", include("knowledge.api_urls")),
     path("api/user/", include("core.urls")),
     path("api/knowledge/", include("knowledge.api_urls")),
 ]
