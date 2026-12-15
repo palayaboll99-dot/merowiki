@@ -1,17 +1,32 @@
-import { Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
+
+function hasValidAccessToken() {
+  const token = localStorage.getItem("access_token");
+  return Boolean(token && token !== "null" && token !== "undefined");
+}
 
 function ProtectedRoute({ children }) {
-  const token = localStorage.getItem("access_token");
+  const navigate = useNavigate();
 
-  // treat explicit string values that represent missing tokens as unauthenticated
-  const isValidToken = !!token && token !== "null" && token !== "undefined";
+  useEffect(() => {
+    const redirectIfLoggedOut = () => {
+      if (!hasValidAccessToken()) {
+        navigate("/login", { replace: true });
+      }
+    };
 
-  if (!isValidToken) {
-    return <Navigate to="/login" replace />;
-  }
+    window.addEventListener("pageshow", redirectIfLoggedOut);
+    window.addEventListener("storage", redirectIfLoggedOut);
+    return () => {
+      window.removeEventListener("pageshow", redirectIfLoggedOut);
+      window.removeEventListener("storage", redirectIfLoggedOut);
+    };
+  }, [navigate]);
 
-
-  return children;
+  return hasValidAccessToken()
+    ? children
+    : <Navigate to="/login" replace />;
 }
 
 export default ProtectedRoute;

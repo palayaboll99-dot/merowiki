@@ -98,13 +98,13 @@ class PublicFeatureApiTests(TestCase):
 		self.client = APIClient()
 
 	def test_feature_search_filters_by_location(self):
-		response = self.client.get("/api/user/features/", {"location": "Kathmandu"})
+		response = self.client.get("/user/features/", {"location": "Kathmandu"})
 
 		self.assertEqual(response.status_code, 200)
 		self.assertEqual([item["name"] for item in response.data], ["Kathmandu Plumbing"])
 
 	def test_locations_are_distinct_and_sorted(self):
-		response = self.client.get("/api/user/locations/")
+		response = self.client.get("/user/locations/")
 
 		self.assertEqual(response.status_code, 200)
 		self.assertEqual(response.data, ["Kathmandu", "Pokhara"])
@@ -121,14 +121,14 @@ class ProfessionalApplicationApiTests(TestCase):
 		self.client = APIClient()
 
 	def test_application_requires_authentication(self):
-		response = self.client.post("/api/user/professional-application/", {})
+		response = self.client.post("/user/professional-application/", {})
 
 		self.assertEqual(response.status_code, 401)
 
 	def test_authenticated_user_can_create_professional_with_uploaded_photos(self):
 		self.client.force_authenticate(user=self.owner)
 		response = self.client.post(
-			"/api/user/professional-application/",
+			"/user/professional-application/",
 			{
 				"category": "plumber",
 				"name": "Professional User",
@@ -155,7 +155,7 @@ class ProfessionalApplicationApiTests(TestCase):
 	def test_invalid_category_is_rejected(self):
 		self.client.force_authenticate(user=self.owner)
 		response = self.client.post(
-			"/api/user/professional-application/",
+			"/user/professional-application/",
 			{
 				"category": "not-a-category",
 				"name": "Professional User",
@@ -174,7 +174,7 @@ class ProfessionalApplicationApiTests(TestCase):
 	def test_cover_photo_is_required_for_new_profiles(self):
 		self.client.force_authenticate(user=self.owner)
 		response = self.client.post(
-			"/api/user/professional-application/",
+			"/user/professional-application/",
 			{
 				"category": "plumber",
 				"name": "Professional User",
@@ -204,7 +204,7 @@ class ProfessionalApplicationApiTests(TestCase):
 		)
 
 		response = self.client.post(
-			"/api/user/professional-application/",
+			"/user/professional-application/",
 			{
 				"category": "electrician",
 				"name": "Updated Name",
@@ -258,7 +258,7 @@ class ProfessionalMessagingApiTests(TestCase):
 	def test_client_can_message_professional_and_only_participants_can_read(self):
 		self.client.force_authenticate(user=self.client_user)
 		start_response = self.client.post(
-			"/api/user/messages/conversations/",
+			"/user/messages/conversations/",
 			{"professional_id": self.feature.id},
 			format="json",
 		)
@@ -266,7 +266,7 @@ class ProfessionalMessagingApiTests(TestCase):
 		conversation_id = start_response.data["id"]
 
 		message_response = self.client.post(
-			f"/api/user/messages/conversations/{conversation_id}/",
+			f"/user/messages/conversations/{conversation_id}/",
 			{"body": "Hello, are you available?"},
 			format="json",
 		)
@@ -276,16 +276,16 @@ class ProfessionalMessagingApiTests(TestCase):
 
 		self.client.force_authenticate(user=self.other_user)
 		forbidden_response = self.client.get(
-			f"/api/user/messages/conversations/{conversation_id}/",
+			f"/user/messages/conversations/{conversation_id}/",
 		)
 		self.assertEqual(forbidden_response.status_code, 404)
 
 		self.client.force_authenticate(user=self.professional)
-		inbox_response = self.client.get("/api/user/messages/conversations/")
+		inbox_response = self.client.get("/user/messages/conversations/")
 		self.assertEqual(inbox_response.status_code, 200)
 		self.assertEqual(inbox_response.data[0]["other_name"], self.client_user.full_name)
 		message_list = self.client.get(
-			f"/api/user/messages/conversations/{conversation_id}/",
+			f"/user/messages/conversations/{conversation_id}/",
 		)
 		self.assertEqual(message_list.status_code, 200)
 		self.assertIsNotNone(message_list.data["messages"][0]["read_at"])
@@ -294,7 +294,7 @@ class ProfessionalMessagingApiTests(TestCase):
 		self.client.force_authenticate(user=self.professional)
 
 		response = self.client.post(
-			"/api/user/messages/conversations/",
+			"/user/messages/conversations/",
 			{"professional_id": self.feature.id},
 			format="json",
 		)

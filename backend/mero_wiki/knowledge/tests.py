@@ -58,7 +58,7 @@ class KnowledgeApiTests(TestCase):
         )
         self.create_article("A draft article", "draft-article", published=False)
 
-        response = self.client.get("/api/knowledge/?page_size=1")
+        response = self.client.get("/knowledge/?page_size=1")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["count"], 2)
@@ -82,7 +82,7 @@ class KnowledgeApiTests(TestCase):
             ],
         )
 
-        response = self.client.get(f"/api/knowledge/{source.slug}/")
+        response = self.client.get(f"/knowledge/{source.slug}/")
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(
@@ -93,8 +93,8 @@ class KnowledgeApiTests(TestCase):
     def test_draft_articles_are_not_publicly_retrievable(self):
         self.create_article("Unpublished article", "unpublished-article", published=False)
 
-        list_response = self.client.get("/api/knowledge/")
-        detail_response = self.client.get("/api/knowledge/unpublished-article/")
+        list_response = self.client.get("/knowledge/")
+        detail_response = self.client.get("/knowledge/unpublished-article/")
 
         self.assertEqual(list_response.data["count"], 0)
         self.assertEqual(detail_response.status_code, 404)
@@ -109,7 +109,7 @@ class KnowledgeApiTests(TestCase):
         self.create_article("Other topic", "other-topic")
 
         response = self.client.get(
-            "/api/knowledge/",
+            "/knowledge/",
             {"search": "Shah Rukh Khan", "category": "cinema"},
         )
 

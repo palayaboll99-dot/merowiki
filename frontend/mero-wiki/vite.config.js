@@ -14,6 +14,19 @@ export default defineConfig(({ mode }) => {
           target: apiTarget,
           changeOrigin: true,
         },
+        "/user": {
+          target: apiTarget,
+          changeOrigin: true,
+        },
+        "/knowledge": {
+          target: apiTarget,
+          changeOrigin: true,
+          bypass: (request) => {
+            if (!request.headers.accept?.includes("application/json")) {
+              return request.url;
+            }
+          },
+        },
         "/media": {
           target: apiTarget,
           changeOrigin: true,
