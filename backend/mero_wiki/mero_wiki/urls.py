@@ -27,8 +27,7 @@ urlpatterns = [
     path("documents/", include(wagtaildocs_urls)),
     path("user/", include("core.urls")),
     path("knowledge/", include("knowledge.api_urls")),
-    path("api/user/", include("core.urls")),
-    path("api/knowledge/", include("knowledge.api_urls")),
+   
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
