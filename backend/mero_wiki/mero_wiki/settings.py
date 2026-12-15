@@ -286,21 +286,20 @@ LOGGING = {
         },
     },
     "handlers": {
-        "django_file": {
+        "django_console": {
             "level": "ERROR",
-            "class": "logging.FileHandler",
-            "filename": "/home4/merowik1/merowiki/django_errors.log",
+            "class": "logging.StreamHandler",
             "formatter": "verbose",
         },
     },
     "loggers": {
         "django": {
-            "handlers": ["django_file"],
+            "handlers": ["django_console"],
             "level": "ERROR",
             "propagate": True,
         },
         "django.request": {
-            "handlers": ["django_file"],
+            "handlers": ["django_console"],
             "level": "ERROR",
             "propagate": False,
         },
