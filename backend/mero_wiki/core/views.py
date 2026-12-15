@@ -247,7 +247,7 @@ class GoogleLoginView(APIView):
 
 class FeaturesView(APIView):
     renderer_classes = [AccountErrorRenderer]
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         category = request.query_params.get("category")
@@ -360,6 +360,7 @@ class LocationsView(APIView):
 
 class ReviewsView(APIView):
     renderer_classes = [AccountErrorRenderer]
+    permission_classes = [IsAuthenticated]
 
     def get_feature(self, feature_id):
         try:

@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase
 from rest_framework.test import APIClient
 from wagtail.models import Page
@@ -8,6 +9,13 @@ from .models import KnowledgeCategory, KnowledgePage
 class KnowledgeApiTests(TestCase):
     def setUp(self):
         self.client = APIClient()
+        self.user = get_user_model().objects.create_user(
+            email="knowledge-reader@example.com",
+            full_name="Knowledge Reader",
+            tc=True,
+            password="StrongPass1",
+        )
+        self.client.force_authenticate(user=self.user)
         self.root = Page.get_first_root_node()
         self.category = KnowledgeCategory.objects.create(
             name="Cinema",
@@ -44,7 +52,7 @@ class KnowledgeApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "<h1>Draft preview</h1>")
 
-    def test_public_list_returns_published_articles_and_pagination(self):
+    def test_authenticated_list_returns_published_articles_and_pagination(self):
         article = self.create_article(
             "A published article",
             "published-article",
@@ -68,6 +76,18 @@ class KnowledgeApiTests(TestCase):
             response.data["results"][0]["categories"],
             [{"name": "Cinema", "slug": "cinema"}],
         )
+
+    def test_knowledge_endpoints_require_authentication(self):
+        client = APIClient()
+        for path in (
+            "/knowledge/",
+            "/knowledge/categories/",
+            "/knowledge/tags/",
+            "/knowledge/article/",
+        ):
+            with self.subTest(path=path):
+                response = client.get(path)
+                self.assertEqual(response.status_code, 401)
 
     def test_detail_expands_internal_article_links_for_react(self):
         linked_article = self.create_article("Linked article", "linked-article")

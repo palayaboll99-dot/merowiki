@@ -18,9 +18,11 @@ function ProtectedRoute({ children }) {
 
     window.addEventListener("pageshow", redirectIfLoggedOut);
     window.addEventListener("storage", redirectIfLoggedOut);
+    window.addEventListener("auth-change", redirectIfLoggedOut);
     return () => {
       window.removeEventListener("pageshow", redirectIfLoggedOut);
       window.removeEventListener("storage", redirectIfLoggedOut);
+      window.removeEventListener("auth-change", redirectIfLoggedOut);
     };
   }, [navigate]);
 
