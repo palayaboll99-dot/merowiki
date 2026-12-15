@@ -44,8 +44,8 @@ function AppRoutes() {
 />
 <Route path="/blogs" element={<Blogs />} />
 <Route path="/blogs/:id" element={<BlogDetails />} />
-<Route path="/knowledge" element={<KnowledgeHome />} />
-<Route path="/knowledge/:slug" element={<KnowledgeArticle />} />
+<Route path="/knowledge" element={<ProtectedRoute><KnowledgeHome /></ProtectedRoute>} />
+<Route path="/knowledge/:slug" element={<ProtectedRoute><KnowledgeArticle /></ProtectedRoute>} />
 <Route path="/login" element={<Login />} />
 <Route path="/signup" element={<Signup />} />
 <Route path="/activate/:uid/:token" element={<ActivateAccount />} />
