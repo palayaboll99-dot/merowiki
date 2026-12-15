@@ -154,7 +154,7 @@ function Home() {
 
   useEffect(() => {
     axios
-      .get(`${API_URL}/api/user/features/`)
+      .get(`${API_URL}/user/features/`)
       .then(({ data }) => {
         const professionals = data
           .map((feature) => ({

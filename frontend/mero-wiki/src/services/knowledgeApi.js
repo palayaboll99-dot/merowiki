@@ -1,9 +1,12 @@
 import { API_URL } from "../config/api";
 
-const KNOWLEDGE_API = `${API_URL}/api/knowledge`;
+const KNOWLEDGE_API = `${API_URL}/knowledge`;
 
 async function request(path, { signal } = {}) {
-  const response = await fetch(`${KNOWLEDGE_API}${path}`, { signal });
+  const response = await fetch(`${KNOWLEDGE_API}${path}`, {
+    headers: { Accept: "application/json" },
+    signal,
+  });
   if (!response.ok) {
     throw new Error(`Knowledge API request failed (${response.status})`);
   }
