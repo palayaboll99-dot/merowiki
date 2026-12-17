@@ -45,6 +45,7 @@ Pull requests and other branches run CI only.
 
 In the repository, open **Settings → Secrets and variables → Actions**. Add
 these **repository variables**:
+ok
 
 | Variable | Value |
 | --- | --- |
